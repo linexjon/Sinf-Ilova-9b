@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D Laboratoriya</title>
+<style>
+:root{--bg:#eef1fb;--pn:rgba(255,255,255,.88);--bd:rgba(80,95,200,.2);--tx:#12183a;--mut:#56608f;--ac:#4f5bff;--ac2:#0aa5c2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#050813;--pn:rgba(16,22,50,.8);--bd:rgba(140,160,255,.2);--tx:#eaf0ff;--mut:#97a3d0;--ac:#7280ff;--ac2:#22d3ee}}
+:root[data-theme="dark"]{--bg:#050813;--pn:rgba(16,22,50,.8);--bd:rgba(140,160,255,.2);--tx:#eaf0ff;--mut:#97a3d0;--ac:#7280ff;--ac2:#22d3ee}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{padding:10px 16px 4px}
+h1{margin:0;font-size:19px}
+header small{color:var(--mut);font-size:12px}
+#stage{position:relative;flex:1;min-height:200px;margin:4px 10px;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#16204a,#03050f);border:1px solid var(--bd);touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#chips{display:flex;gap:8px;padding:8px 10px 4px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--bd);background:var(--pn);color:var(--tx);border-radius:99px;padding:6px 13px 6px 7px;font-size:13px;cursor:pointer;position:relative;overflow:hidden;transition:transform .2s,box-shadow .3s}
+.chip i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff9,var(--c) 60%);box-shadow:0 0 8px var(--c)}
+.chip.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;transform:translateY(-2px);box-shadow:0 6px 16px -4px var(--ac)}
+.chip:active{transform:scale(.93)}
+#info{margin:4px 10px;background:var(--pn);border:1px solid var(--bd);border-radius:18px;padding:11px 14px;backdrop-filter:blur(10px)}
+#info.in{animation:up .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+.top{display:flex;justify-content:space-between;align-items:center}
+#nm{margin:0;font-size:17px}
+#tp{font-size:11px;padding:3px 9px;border-radius:99px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+#ft{margin:5px 0 0;font-size:13px;line-height:1.45;color:var(--mut)}
+#st{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+#st:empty{display:none}
+#st div{background:rgba(120,130,255,.12);border-radius:10px;padding:6px 9px}
+#st b{display:block;font-size:14px}
+#st span{font-size:10.5px;color:var(--mut)}
+#sl{padding:0 14px;display:none;gap:4px;flex-direction:column;font-size:12px;color:var(--mut)}
+#sl label{display:flex;align-items:center;gap:10px}
+#sl input{flex:1;accent-color:var(--ac)}
+#sl b{width:46px;color:var(--tx)}
+#ctl{display:flex;gap:6px;padding:6px 10px}
+.btn{flex:1;position:relative;overflow:hidden;border:1px solid var(--bd);background:var(--pn);color:var(--tx);border-radius:14px;padding:7px 2px 5px;font-size:10.5px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:transform .15s}
+.btn svg,.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.btn:hover svg,.tab:hover svg{transform:rotate(-12deg) scale(1.12)}
+.btn:active{transform:scale(.9)}
+.btn.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;animation:glow 2.2s infinite}
+@keyframes glow{0%{box-shadow:0 0 0 0 var(--ac)}70%{box-shadow:0 0 0 9px transparent}}
+.spin svg{animation:spin .6s}
+@keyframes spin{to{transform:rotate(360deg)}}
+nav{display:flex;gap:6px;padding:4px 10px 8px}
+.tab{flex:1;border:0;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding:7px 0;border-radius:14px;cursor:pointer;transition:all .3s}
+.tab.on{color:#fff;background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 6px 16px -6px var(--ac)}
+.rp{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);animation:rp .6s forwards;pointer-events:none}
+@keyframes rp{to{transform:scale(4);opacity:0}}
+</style>
+</head>
+<body>
+<header><h1>3D Laboratoriya</h1><small>Biologiya va geometriya: aylantiring va bosing</small></header>
+<div id="stage"></div>
+<div id="chips"></div>
+<div id="info"><div class="top"><h2 id="nm"></h2><span id="tp"></span></div><p id="ft"></p><div id="st"></div></div>
+<div id="sl"><label>a / r<input id="sa" type="range" min="1" max="10" step=".5" value="5"><b id="va"></b></label><label>h<input id="sh" type="range" min="1" max="10" step=".5" value="7"><b id="vh"></b></label></div>
+<div id="ctl">
+<button class="btn on" id="bAuto"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4"/></svg>Avto</button>
+<button class="btn" id="bWire"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>Setka</button>
+<button class="btn" id="bRes"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg>Qayta</button>
+</div>
+<nav>
+<button class="tab on" data-s="dna"><svg viewBox="0 0 24 24"><path d="M7 3c0 6 10 6 10 9s-10 3-10 9M17 3c0 6-10 6-10 9s10 3 10 9M9 6.5h6M9 17.5h6"/></svg>DNK</button>
+<button class="tab" data-s="cell"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="11" r="3.2"/><circle cx="6.5" cy="15" r="1"/><circle cx="17" cy="16" r="1"/></svg>Hujayra</button>
+<button class="tab" data-s="geo"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>Geometriya</button>
+</nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},T=THREE,stage=$('stage');
+var scene=new T.Scene(),cam=new T.PerspectiveCamera(48,1,.1,200);
+var R=new T.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio||1,2));stage.appendChild(R.domElement);
+function size(){var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(stage);size();
+scene.add(new T.AmbientLight(0x8890c0,.8));
+var dl=new T.DirectionalLight(0xffffff,1.1);dl.position.set(5,8,6);scene.add(dl);
+var pl=new T.PointLight(0x66ccff,.8,0,1);pl.position.set(-8,-3,-6);scene.add(pl);
+function mat(c,o){o=o||{};o.color=c;o.roughness=o.roughness==null?.4:o.roughness;o.emissive=c;o.emissiveIntensity=0;return new T.MeshStandardMaterial(o)}
+function bond(a,b,r,m){var d=b.clone().sub(a),l=d.length(),x=new T.Mesh(new T.CylinderGeometry(r,r,l,10),m);x.position.copy(a).add(b).multiplyScalar(.5);x.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return x}
+function ball(r,m,p){var x=new T.Mesh(new T.SphereGeometry(r,24,18),m);if(p)x.position.copy(p);return x}
+function hex(c){return '#'+('000000'+c.toString(16)).slice(-6)}
+
+// ---- DNK
+function dna(){var g=new T.Group(),it=[],pk=[],N=26,M={A:mat(0x4ade80),T:mat(0xf87171),G:mat(0xfacc15),C:mat(0x60a5fa),P:mat(0xc4b5fd,{metalness:.3})},pr=['AT','TA','GC','CG'],pa=null,pb=null;
+ function add(m,k){m.userData.k=k;g.add(m);pk.push(m)}
+ for(var i=0;i<N;i++){var a=i*.55,y=(i-N/2)*.5,p1=new T.Vector3(Math.cos(a)*1.3,y,Math.sin(a)*1.3),p2=new T.Vector3(-p1.x,y,-p1.z),c=new T.Vector3(0,y,0),s=pr[Math.floor(Math.random()*4)];
+  add(ball(.24,M.P,p1),'P');add(ball(.24,M.P,p2),'P');
+  add(bond(p1,c,.09,M[s[0]]),s[0]);add(bond(c,p2,.09,M[s[1]]),s[1]);
+  if(pa){add(bond(pa,p1,.1,M.P),'P');add(bond(pb,p2,.1,M.P),'P')}pa=p1;pb=p2}
+ [['A','Adenin (A)','Purin asosi. Faqat timin (T) bilan 2 ta vodorod bog‘i orqali juftlashadi.',0x4ade80],['T','Timin (T)','Pirimidin asosi. Adenin (A) ning doimiy juftidir.',0xf87171],['G','Guanin (G)','Purin asosi. Sitozin (C) bilan 3 ta vodorod bog‘i hosil qiladi, shuning uchun mustahkam.',0xfacc15],['C','Sitozin (C)','Pirimidin asosi. Guanin (G) bilan juftlashadi.',0x60a5fa],['P','Fosfat-shakar o‘qi','Dezoksiriboza va fosfatdan iborat zanjir. DNK spiralining «karkasi».',0xc4b5fd]].forEach(function(d){it.push({k:d[0],n:d[1],t:d[2],c:hex(d[3]),m:M[d[0]]})});
+ return{g:g,it:it,pk:pk,d:17,nm:'DNK qo‘sh spirali',tag:'Biologiya',tx:'Dezoksiribonuklein kislota — irsiy axborot tashuvchisi. Qismni bosing yoki pastdan tanlang.',upd:function(){g.rotation.y+=.004}}}
+
+// ---- Hujayra
+function cell(){var g=new T.Group(),it=[],pk=[],r=Math.random;
+ function reg(k,n,t,c,m){it.push({k:k,n:n,t:t,c:hex(c),m:m})}
+ function put(x,k){x.userData.k=k;g.add(x);pk.push(x)}
+ var mm=mat(0xf9a8d4,{transparent:true,opacity:.16,side:T.DoubleSide,roughness:.2});g.add(ball(4.4,mm));reg('mem','Hujayra membranasi','Hujayrani o‘rab turadi va moddalarning kirib-chiqishini boshqaradi.',0xf9a8d4,mm);
+ var nm=mat(0xa78bfa,{transparent:true,opacity:.6});put(ball(1.5,nm),'nuc');reg('nuc','Yadro','Irsiy axborot (DNK) saqlanadi va hujayra faoliyati boshqariladi.',0xa78bfa,nm);
+ var lm=mat(0x5b21b6);put(ball(.55,lm,new T.Vector3(.3,.2,.2)),'nl');reg('nl','Yadrocha','Ribosomalar hosil bo‘ladigan joy.',0x5b21b6,lm);
+ var om=mat(0xfb923c);for(var i=0;i<6;i++){var a=i*1.05,q=ball(.5,om,new T.Vector3(Math.cos(a)*2.9,(r()-.5)*2.6,Math.sin(a)*2.9));q.scale.set(1.5,.65,.65);q.rotation.set(r()*3,r()*3,r()*3);put(q,'mit')}reg('mit','Mitoxondriya','Hujayraning «energiya stansiyasi»: ATF molekulalarini ishlab chiqaradi.',0xfb923c,om);
+ var em=mat(0x2dd4bf);var er=new T.Mesh(new T.TorusKnotGeometry(2.05,.1,160,8,3,4),em);put(er,'er');reg('er','Endoplazmatik to‘r','Moddalar sintezi va tashish kanallari tizimi.',0x2dd4bf,em);
+ var gm=mat(0xfacc15);for(var j=0;j<4;j++){var t=new T.Mesh(new T.TorusGeometry(.8-j*.08,.1,10,32),gm);t.scale.z=.9;t.rotation.x=Math.PI/2;t.position.set(2.2,-2.2+j*.28,1.5);put(t,'gol')}reg('gol','Golji apparati','Oqsillarni qadoqlaydi va hujayra tashqarisiga jo‘natadi.',0xfacc15,gm);
+ var rm=mat(0xf472b6);for(var k=0;k<50;k++){var v=new T.Vector3(r()-.5,r()-.5,r()-.5).normalize().multiplyScalar(2.2+r()*1.4);put(ball(.09,rm,v),'rib')}reg('rib','Ribosoma','Oqsil sintezi amalga oshadigan mayda zarrachalar.',0xf472b6,rm);
+ var ly=mat(0x4ade80);for(var l=0;l<5;l++){var a2=l*1.3+.5;put(ball(.28,ly,new T.Vector3(Math.cos(a2)*-2.5,1.4-l*.5,Math.sin(a2)*-2.5)),'lys')}reg('lys','Lizosoma','Ovqat hazm qilish: eskirgan qismlar va begona zarralarni parchalaydi.',0x4ade80,ly);
+ return{g:g,it:it,pk:pk,d:12,nm:'Hayvon hujayrasi',tag:'Biologiya',tx:'Organoidni bosing yoki pastdan tanlang — vazifasi chiqadi.',upd:function(){g.rotation.y+=.003}}}
+
+// ---- Geometriya
+var GD=[['Kub','V = a³','S = 6a²',0x6d7bff],['Piramida','V = a²h / 3','S = a² + 2a·l',0x34d399],['Silindr','V = πr²h','S = 2πr(r + h)',0xf59e0b],['Konus','V = πr²h / 3','S = πr(r + l)',0xf43f5e],['Shar','V = 4πr³ / 3','S = 4πr²',0x22d3ee]];
+function geo(){var g=new T.Group(),grid=new T.GridHelper(16,16,0x5566aa,0x2a3466);grid.position.y=-3.3;g.add(grid);var cur=null,idx=0,fm=null;
+ function mesh(){if(cur){g.remove(cur);cur.traverse(function(o){if(o.geometry)o.geometry.dispose()})}
+  var a=+$('sa').value,h=+$('sh').value,k=.55,A=a*k,H=h*k,ge;
+  if(idx==0)ge=new T.BoxGeometry(A,A,A);if(idx==1){ge=new T.ConeGeometry(A*.7071,H,4);ge.rotateY(Math.PI/4)}if(idx==2)ge=new T.CylinderGeometry(A/2,A/2,H,48);if(idx==3)ge=new T.ConeGeometry(A/2,H,48);if(idx==4)ge=new T.SphereGeometry(A/2,48,32);
+  var hh=idx==0?a:idx==4?a:h,m=new T.Mesh(ge,mat(GD[idx][3],{transparent:true,opacity:.88,roughness:.3,metalness:.2}));cur=new T.Group();cur.add(m);
+  if(idx!=4)cur.add(new T.LineSegments(new T.EdgesGeometry(ge,20),new T.LineBasicMaterial({color:0xffffff})));
+  var yy=(idx==0?A:idx==4?A:H)/2;cur.position.y=-3.3+yy;g.add(cur);fm=m.material;
+  var V,S,r=a,l;
+  if(idx==0){V=a*a*a;S=6*a*a}if(idx==1){V=a*a*h/3;l=Math.sqrt(h*h+a*a/4);S=a*a+2*a*l}
+  if(idx==2){V=Math.PI*r*r*h;S=2*Math.PI*r*(r+h)}if(idx==3){V=Math.PI*r*r*h/3;l=Math.sqrt(r*r+h*h);S=Math.PI*r*(r+l)}if(idx==4){V=4/3*Math.PI*r*r*r;S=4*Math.PI*r*r}
+  $('va').textContent=a+' sm';$('vh').textContent=h+' sm';$('sh').disabled=(idx==0||idx==4);$('sh').style.opacity=$('sh').disabled?.3:1;
+  $('st').innerHTML='<div><b>'+V.toFixed(1)+' sm³</b><span>Hajm: '+GD[idx][1]+'</span></div><div><b>'+S.toFixed(1)+' sm²</b><span>Sirt: '+GD[idx][2]+'</span></div>';
+  $('nm').textContent=GD[idx][0]}
+ $('sa').oninput=$('sh').oninput=mesh;
+ var it=GD.map(function(d,i){return{k:i,n:d[0],t:'',c:hex(d[3]),m:null}});
+ return{g:g,it:it,pk:[],d:15,nm:'Hajmli shakllar',tag:'Geometriya',tx:'Shaklni tanlang va o‘lchamlarni slayder bilan o‘zgartiring: hajm va sirt yuzi darhol hisoblanadi.',geo:true,sel:function(i){idx=i;mesh()},upd:function(){g.rotation.y+=.004},wf:function(on){fm&&(fm.wireframe=on)}}}
+
+// ---- boshqaruv
+var cur=null,key=null,yaw=.5,pitch=.25,dist=17,td=17,auto=true,wire=false,pts={},pd=0,lx=0,ly=0,mv=0,el=R.domElement,ray=new T.Raycaster(),m2=new T.Vector2();
+function load(n){if(cur)scene.remove(cur.g);cur=n==='dna'?dna():n==='cell'?cell():geo();scene.add(cur.g);td=cur.d;$('sl').style.display=cur.geo?'flex':'none';
+ $('chips').innerHTML='';cur.it.forEach(function(d){var c=document.createElement('button');c.className='chip';c.style.setProperty('--c',d.c);c.innerHTML='<i></i>'+d.n;c.onclick=function(e){rip(c,e);pick(d.k)};d.el=c;$('chips').appendChild(c)});
+ $('nm').textContent=cur.nm;$('tp').textContent=cur.tag;$('ft').textContent=cur.tx;$('st').innerHTML='';if(cur.geo)cur.sel(0),mark(0),$('ft').textContent=cur.tx;flash()}
+function flash(){var f=$('info');f.classList.remove('in');void f.offsetWidth;f.classList.add('in')}
+function mark(k){cur.it.forEach(function(d){d.el.classList.toggle('on',d.k===k);if(d.m)d.m.emissiveIntensity=d.k===k?.75:0})}
+function pick(k){key=k;mark(k);var d=cur.it.filter(function(x){return x.k===k})[0];if(cur.geo){cur.sel(k);$('ft').textContent=cur.tx}else{$('nm').textContent=d.n;$('ft').textContent=d.t;flash()}}
+function rip(b,e){var s=document.createElement('span'),r=b.getBoundingClientRect(),z=Math.max(r.width,r.height)/3;s.className='rp';s.style.cssText='width:'+z+'px;height:'+z+'px;left:'+((e&&e.clientX?e.clientX-r.left:r.width/2)-z/2)+'px;top:'+((e&&e.clientY?e.clientY-r.top:r.height/2)-z/2)+'px';b.appendChild(s);setTimeout(function(){s.remove()},600)}
+el.addEventListener('pointerdown',function(e){pts[e.pointerId]=e;lx=e.clientX;ly=e.clientY;mv=0;el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointermove',function(e){if(!pts[e.pointerId])return;pts[e.pointerId]=e;var k=Object.keys(pts);
+ if(k.length>1){var a=pts[k[0]],b=pts[k[1]],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pd)td=Math.min(40,Math.max(5,td*pd/d));pd=d;mv=9;return}
+ var dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;mv+=Math.abs(dx)+Math.abs(dy);yaw-=dx*.006;pitch=Math.min(1.4,Math.max(-1.3,pitch+dy*.006))});
+el.addEventListener('pointerup',function(e){var w=!!pts[e.pointerId];delete pts[e.pointerId];pd=0;if(w&&mv<6&&cur.pk.length){var b=el.getBoundingClientRect();m2.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(m2,cam);var h=ray.intersectObjects(cur.pk,false)[0];if(h)pick(h.object.userData.k)}});
+el.addEventListener('pointercancel',function(e){delete pts[e.pointerId];pd=0});
+el.addEventListener('wheel',function(e){e.preventDefault();td=Math.min(40,Math.max(5,td+e.deltaY*.03))},{passive:false});
+function bind(id,f){$(id).addEventListener('click',function(e){rip(this,e);f.call(this)})}
+bind('bAuto',function(){auto=!auto;this.classList.toggle('on',auto)});
+bind('bWire',function(){wire=!wire;this.classList.toggle('on',wire);apply()});
+bind('bRes',function(){var b=this;b.classList.add('spin');setTimeout(function(){b.classList.remove('spin')},650);yaw=.5;pitch=.25;td=cur.d});
+function apply(){scene.traverse(function(o){if(o.isMesh&&o.material&&!o.material.transparent)o.material.wireframe=wire});if(cur.wf)cur.wf(wire)}
+document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(e){rip(this,e);document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x===t)});load(t.dataset.s);apply()})});
+load('dna');
+(function loop(){requestAnimationFrame(loop);if(cur.upd&&auto)cur.upd();dist+=(td-dist)*.1;
+ cam.position.set(dist*Math.cos(pitch)*Math.sin(yaw),dist*Math.sin(pitch),dist*Math.cos(pitch)*Math.cos(yaw));cam.lookAt(0,0,0);R.render(scene,cam)})();
+})();
+</script>
+</body>
+</html>
